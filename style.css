@@ -1,0 +1,73 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #f4f4f4; color: #222; }
+
+.site-header {
+  position: sticky; top: 0; z-index: 1000;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: #111; color: #fff; padding: 8px 16px;
+}
+.site-header a { color: #fff; text-decoration: none; font-weight: 600; }
+.tabs { display: flex; gap: 4px; }
+.tab { padding: 6px 14px; border-radius: 4px; opacity: .75; }
+.tab:hover { opacity: 1; }
+.tab.active { background: #fff; color: #111 !important; opacity: 1; }
+
+main { max-width: 1200px; margin: 0 auto; padding: 16px; }
+h1 { margin: 8px 0 16px; }
+h2 { margin: 24px 0 8px; font-size: 1.2rem; }
+.muted, .hint { color: #777; font-weight: normal; }
+.hint { margin: 0 0 8px; font-size: .9rem; }
+
+.instructions { background: #fff; border-radius: 6px; padding: 10px 14px; margin-bottom: 16px; }
+.instructions summary { font-weight: 600; cursor: pointer; }
+.instructions ul { margin: 8px 0 0; padding-left: 20px; line-height: 1.5; }
+kbd { background: #eee; border: 1px solid #ccc; border-radius: 3px; padding: 0 4px; font-size: .85em; }
+
+.crea-layout { display: grid; grid-template-columns: 1fr 320px; gap: 16px; align-items: start; }
+@media (max-width: 860px) { .crea-layout { grid-template-columns: 1fr; } }
+
+.map { position: relative; width: 100%; border: 1px solid #ccc; border-radius: 6px; background: #e8eef3; }
+.map-large { height: 70vh; min-height: 420px; }
+.map-medium { height: 55vh; min-height: 360px; }
+.map-small { height: 260px; border-radius: 0; border: 0; border-top: 1px solid #ddd; }
+.map-status { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  margin: 0; color: #666; text-align: center; padding: 12px; z-index: 500;
+  background: rgba(255,255,255,.6); pointer-events: none; }
+.map-status.error { color: #c00; }
+
+.map-toolbar { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+.selected-names { font-size: .85rem; color: #555; margin: 6px 0 0; min-height: 1em; }
+
+.card { background: #fff; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,.08); }
+.form { padding: 16px; display: flex; flex-direction: column; }
+.form h2 { margin-top: 0; }
+.form label { margin: 10px 0 4px; font-size: .9rem; font-weight: 600; }
+.form input, .form textarea { font: inherit; padding: 8px; border: 1px solid #bbb; border-radius: 4px; }
+.form small { font-weight: normal; color: #777; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+button { font: inherit; cursor: pointer; border-radius: 4px; padding: 8px 16px; border: 0; }
+button[type=submit] { margin-top: 16px; background: #007bff; color: #fff; font-size: 1rem; padding: 10px; }
+button[type=submit]:hover { background: #0056b3; }
+button:disabled { opacity: .6; cursor: wait; }
+.btn-secondary { background: #e2e2e2; color: #222; }
+.btn-secondary:hover { background: #d0d0d0; }
+
+.form-message { margin: 10px 0 0; min-height: 1.2em; font-size: .9rem; }
+.form-message.ok { color: #0a7a2f; }
+.form-message.err { color: #c00; }
+
+.galleria-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.gallery-card { overflow: hidden; }
+.gallery-card .body { padding: 12px 14px; }
+.gallery-card h3 { margin: 0 0 4px; font-size: 1.1rem; word-break: break-word; }
+.gallery-card .meta { font-size: .8rem; color: #888; margin-bottom: 6px; }
+.gallery-card .comment { margin: 0; color: #444; font-size: .9rem; white-space: pre-line; word-break: break-word; }
+.empty { color: #777; text-align: center; padding: 24px; }
+
+.legend { background: rgba(255,255,255,.9); padding: 6px 8px; border-radius: 5px;
+  box-shadow: 0 0 10px rgba(0,0,0,.2); font-size: 12px; line-height: 18px; color: #333; }
+.legend i { width: 16px; height: 16px; float: left; margin-right: 6px; border: 1px solid #999; }
+.leaflet-popup-content h4 { margin: 0 0 4px; }
+.leaflet-popup-content ul { margin: 4px 0 0; padding-left: 16px; }

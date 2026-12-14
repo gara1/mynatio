@@ -1,26 +1,88 @@
-<!doctype html>
-<html>
+<!DOCTYPE html>
+<html lang="it">
 <head>
-<meta charset="utf-8">
-<title>crea</title>
-<meta name="generator" content="WYSIWYG Web Builder 12 - http://www.wysiwygwebbuilder.com">
-<link href="favicon.ico" rel="shortcut icon" type="image/x-icon">
-<link href="glideappONLINE.css" rel="stylesheet">
-<link href="index.css" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>mynatio · Crea la tua nazione</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="wb_Image2" style="position:absolute;left:1px;top:0px;width:969px;height:642px;z-index:0;">
-<img src="images/3irq9n6ywi.jpg" id="Image2" alt=""></div>
-<div id="Html1" style="position:absolute;left:58px;top:100px;width:852px;height:384px;z-index:1">
-<iframe src="https://www.mynatio.com/webapp2/crea/home.html" width="850" height="410"></iframe></div>
-<div id="wb_ResponsiveMenu2" style="position:absolute;left:46px;top:533px;width:877px;height:69px;z-index:2;">
-<label class="toggle" for="ResponsiveMenu2-submenu" id="ResponsiveMenu2-title">Menu<span id="ResponsiveMenu2-icon"><span>&nbsp;</span><span>&nbsp;</span><span>&nbsp;</span></span></label>
-<input type="checkbox" id="ResponsiveMenu2-submenu">
-<ul class="ResponsiveMenu2" id="ResponsiveMenu2">
-<li><a href="./index.html" title="crea">crea</a></li>
-<li><a href="./user.html" title="user">user</a></li>
-<li><a href="./heatmap.html" title="heatmap">heatmap</a></li>
-</ul>
-</div>
+  <header class="site-header">
+    <a class="brand" href="https://mynatio.com" target="_blank" rel="noopener">mynatio.com</a>
+    <nav class="tabs" role="tablist">
+      <a href="#crea" class="tab" data-tab="crea" role="tab">Crea</a>
+      <a href="#galleria" class="tab" data-tab="galleria" role="tab">Galleria</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ===================== CREA ===================== -->
+    <section id="view-crea" class="view" hidden>
+      <h1>Crea la tua nazione</h1>
+      <details class="instructions" open>
+        <summary>Istruzioni</summary>
+        <ul>
+          <li>Clicca su una provincia per selezionarla o deselezionarla.</li>
+          <li>Tieni premuto <kbd>Shift</kbd> e trascina per selezionare più province con un rettangolo.</li>
+          <li>Aggiungi anche <kbd>Ctrl</kbd> per sommare il rettangolo alla selezione esistente.</li>
+          <li>Clicca sulla mappa per abilitare lo zoom con la rotellina.</li>
+        </ul>
+      </details>
+
+      <div class="crea-layout">
+        <div class="map-wrap">
+          <div id="map-crea" class="map map-large"><p class="map-status">Caricamento mappa…</p></div>
+          <div class="map-toolbar">
+            <span id="selectedCount">Province selezionate: 0</span>
+            <button type="button" id="clearButton" class="btn-secondary">Pulisci selezione</button>
+          </div>
+          <p id="selectedNames" class="selected-names"></p>
+        </div>
+
+        <form id="saveForm" class="card form" novalidate>
+          <h2>Salva la tua nazione</h2>
+          <label for="name">Nome della nazione</label>
+          <input type="text" id="name" name="name" maxlength="255" required>
+
+          <label for="email">Email <small>(non viene pubblicata)</small></label>
+          <input type="email" id="email" name="email" maxlength="255" required>
+
+          <label for="comment">Commento</label>
+          <textarea id="comment" name="comment" rows="5" maxlength="2000" required></textarea>
+
+          <!-- campo trappola anti-spam: invisibile agli utenti -->
+          <div class="hp" aria-hidden="true">
+            <label for="website">Lascia vuoto</label>
+            <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+          </div>
+
+          <button type="submit" id="submitButton">Invia</button>
+          <p id="formMessage" class="form-message" role="status"></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- ===================== GALLERIA ===================== -->
+    <section id="view-galleria" class="view" hidden>
+      <div class="galleria-head">
+        <h1>Galleria nazioni personali</h1>
+        <button type="button" id="refreshButton" class="btn-secondary">Aggiorna</button>
+      </div>
+
+      <h2>Mappa aggregata</h2>
+      <p class="hint">Più è scura una provincia, più nazioni la includono.</p>
+      <div id="map-aggregata" class="map map-medium"><p class="map-status">Caricamento…</p></div>
+
+      <h2>Tutte le nazioni <span id="galleryCount" class="muted"></span></h2>
+      <div id="gallery" class="gallery"></div>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
