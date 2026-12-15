@@ -58,8 +58,15 @@ button:disabled { opacity: .6; cursor: wait; }
 .form-message.err { color: #c00; }
 
 .galleria-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.agg-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.segmented { display: inline-flex; border: 1px solid #bbb; border-radius: 6px; overflow: hidden; margin-bottom: 8px; }
+.segmented button { border-radius: 0; background: #fff; color: #333; padding: 6px 12px; font-size: .9rem; }
+.segmented button + button { border-left: 1px solid #bbb; }
+.segmented button.active { background: #111; color: #fff; }
+.swatch { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px;
+  vertical-align: baseline; border: 1px solid rgba(0,0,0,.25); }
 .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
-.gallery-card { overflow: hidden; }
+.gallery-card { overflow: hidden; border-top: 4px solid var(--nation, #3388ff); }
 .gallery-card .body { padding: 12px 14px; }
 .gallery-card h3 { margin: 0 0 4px; font-size: 1.1rem; word-break: break-word; }
 .gallery-card .meta { font-size: .8rem; color: #888; margin-bottom: 6px; }

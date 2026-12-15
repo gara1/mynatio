@@ -216,6 +216,15 @@
     return SCALE[idx];
   }
 
+  // Colore fisso per ogni nazione, ricavato dal suo ID: tonalità distanziate
+  // con l'angolo aureo, così nazioni con ID vicini hanno colori ben diversi.
+  function nationColor(id) {
+    const n = Number(id) || 0;
+    const hue = Math.round((n * 137.508) % 360);
+    const light = [45, 38, 52][n % 3];
+    return "hsl(" + hue + ", 70%, " + light + "%)";
+  }
+
   async function refreshGallery() {
     galleryDirty = false;
     const gallery = $("gallery");
@@ -228,7 +237,8 @@
     try {
       const [{ data, byId }, res] = await Promise.all([loadGeojson(), api("get_selezioni.php")]);
       const selezioni = res.selezioni || [];
-      renderAggregate(data, selezioni);
+      aggData = { data, byId, selezioni };
+      renderAggregate();
       renderCards(selezioni, byId);
       setStatus(aggEl, null);
     } catch (err) {
@@ -240,53 +250,102 @@
     }
   }
 
-  function renderAggregate(data, selezioni) {
-    const counts = {}; // id -> [nomi delle nazioni]
+  // Modalità della mappa aggregata: "nazioni" (un colore per nazione) o "densita"
+  let aggMode = "nazioni";
+  let aggData = null; // { data, byId, selezioni }
+  let aggFitted = false;
+
+  document.querySelectorAll(".segmented button").forEach((b) => {
+    b.addEventListener("click", () => {
+      aggMode = b.dataset.mode;
+      document.querySelectorAll(".segmented button").forEach((x) => x.classList.toggle("active", x === b));
+      if (aggData) renderAggregate();
+    });
+  });
+
+  function renderAggregate() {
+    const { data, byId, selezioni } = aggData;
+    const nations = {}; // id provincia -> [selezioni che la includono]
     selezioni.forEach((s) => parseIds(s.province_ids).forEach((id) => {
-      (counts[id] = counts[id] || []).push(s.name);
+      (nations[id] = nations[id] || []).push(s);
     }));
-    const max = Math.max(0, ...Object.values(counts).map((a) => a.length));
+    const max = Math.max(0, ...Object.values(nations).map((a) => a.length));
+    const byNation = aggMode === "nazioni";
+
+    $("aggHint").textContent = byNation
+      ? "Ogni nazione ha il suo colore; dove si sovrappongono i colori si mescolano."
+      : "Più è scura una provincia, più nazioni la includono.";
 
     if (aggLayer) aggMap.removeLayer(aggLayer);
-    aggLayer = L.geoJSON(data, {
+    aggLayer = L.featureGroup().addTo(aggMap);
+
+    // Strato di base: tutte le province, con il popup che elenca le nazioni
+    L.geoJSON(data, {
       style: (f) => {
-        const n = (counts[String(f.properties[ID_PROP])] || []).length;
-        const c = colorFor(n, max);
-        return c
-          ? { fillColor: c, fillOpacity: 0.85, color: "#fff", weight: 1 }
-          : { fillColor: "#d3d3d3", fillOpacity: 0.25, color: "#bbb", weight: 1 };
+        const n = (nations[String(f.properties[ID_PROP])] || []).length;
+        if (byNation || !n) {
+          return { fillColor: "#d3d3d3", fillOpacity: byNation && n ? 0 : 0.25, color: "#bbb", weight: 1 };
+        }
+        return { fillColor: colorFor(n, max), fillOpacity: 0.85, color: "#fff", weight: 1 };
       },
       onEachFeature: (f, layer) => {
-        const names = counts[String(f.properties[ID_PROP])] || [];
+        const list = nations[String(f.properties[ID_PROP])] || [];
         let html = "<h4>" + esc(f.properties.prov_name) + " (" + esc(f.properties.prov_acr) + ")</h4>";
-        if (names.length) {
-          html += "<strong>In " + names.length + " nazion" + (names.length === 1 ? "e" : "i") + ":</strong><ul>";
-          names.slice(0, 15).forEach((n) => { html += "<li>" + esc(n) + "</li>"; });
-          if (names.length > 15) html += "<li>… e altre " + (names.length - 15) + "</li>";
+        if (list.length) {
+          html += "<strong>In " + list.length + " nazion" + (list.length === 1 ? "e" : "i") + ":</strong><ul>";
+          list.slice(0, 15).forEach((s) => {
+            html += '<li><span class="swatch" style="background:' + nationColor(s.id) + '"></span>' + esc(s.name) + "</li>";
+          });
+          if (list.length > 15) html += "<li>… e altre " + (list.length - 15) + "</li>";
           html += "</ul>";
         } else {
           html += "<em>Non inclusa in nessuna nazione.</em>";
         }
         layer.bindPopup(html);
       }
-    }).addTo(aggMap);
-    aggMap.fitBounds(aggLayer.getBounds());
+    }).addTo(aggLayer);
+
+    // Un livello colorato per ogni nazione, semitrasparente, sotto lo strato dei popup
+    if (byNation) {
+      const opacity = Math.max(0.25, 0.65 / Math.sqrt(Math.max(1, max)));
+      selezioni.slice().reverse().forEach((s) => {
+        const features = parseIds(s.province_ids).map((id) => byId.get(id)).filter(Boolean);
+        if (!features.length) return;
+        const c = nationColor(s.id);
+        L.geoJSON({ type: "FeatureCollection", features }, {
+          interactive: false,
+          style: { fillColor: c, fillOpacity: opacity, color: c, weight: 1.5 }
+        }).addTo(aggLayer);
+      });
+    }
+
+    if (!aggFitted) { aggMap.fitBounds(aggLayer.getBounds()); aggFitted = true; }
 
     if (aggLegend) aggMap.removeControl(aggLegend);
     aggLegend = L.control({ position: "bottomright" });
     aggLegend.onAdd = () => {
       const div = L.DomUtil.create("div", "legend");
-      let html = "<strong>N. nazioni</strong><br>";
-      if (max > 0) {
-        const step = max / SCALE.length;
-        SCALE.forEach((c, i) => {
-          const from = Math.floor(i * step) + 1;
-          const to = Math.floor((i + 1) * step);
-          if (to < from) return;
-          html += '<i style="background:' + c + '"></i>' + (from === to ? from : from + "–" + to) + "<br>";
+      let html;
+      if (byNation) {
+        html = "<strong>Nazioni</strong><br>";
+        selezioni.slice(0, 12).forEach((s) => {
+          html += '<i style="background:' + nationColor(s.id) + '"></i>' + esc(s.name) + "<br>";
         });
+        if (selezioni.length > 12) html += "… e altre " + (selezioni.length - 12);
+        if (!selezioni.length) html += "<em>nessuna</em>";
+      } else {
+        html = "<strong>N. nazioni</strong><br>";
+        if (max > 0) {
+          const step = max / SCALE.length;
+          SCALE.forEach((c, i) => {
+            const from = Math.floor(i * step) + 1;
+            const to = Math.floor((i + 1) * step);
+            if (to < from) return;
+            html += '<i style="background:' + c + '"></i>' + (from === to ? from : from + "–" + to) + "<br>";
+          });
+        }
+        html += '<i style="background:#d3d3d3"></i>0';
       }
-      html += '<i style="background:#d3d3d3"></i>0';
       div.innerHTML = html;
       return div;
     };
@@ -310,7 +369,7 @@
       entries.forEach((entry) => {
         if (!entry.isIntersecting) return;
         observer.unobserve(entry.target);
-        drawMiniMap(entry.target, entry.target._features);
+        drawMiniMap(entry.target, entry.target._features, entry.target._color);
       });
     }, { rootMargin: "200px" });
 
@@ -318,10 +377,12 @@
       const features = parseIds(s.province_ids).map((id) => byId.get(id)).filter(Boolean);
       const date = s.created_at ? new Date(s.created_at.replace(" ", "T")) : null;
       const card = document.createElement("article");
+      const color = nationColor(s.id);
       card.className = "card gallery-card";
+      card.style.setProperty("--nation", color);
       card.innerHTML =
         '<div class="body">' +
-          "<h3>" + esc(s.name) + "</h3>" +
+          "<h3><span class=\"swatch\" style=\"background:" + color + "\"></span>" + esc(s.name) + "</h3>" +
           '<div class="meta">' + features.length + " provinc" + (features.length === 1 ? "ia" : "e") +
             (date && !isNaN(date) ? " · " + date.toLocaleDateString("it-IT") : "") + "</div>" +
           '<p class="comment">' + esc(s.comment) + "</p>" +
@@ -330,11 +391,12 @@
       gallery.appendChild(card);
       const mapEl = card.querySelector(".map");
       mapEl._features = features;
+      mapEl._color = color;
       observer.observe(mapEl);
     });
   }
 
-  function drawMiniMap(el, features) {
+  function drawMiniMap(el, features, color) {
     const map = L.map(el, { scrollWheelZoom: false, attributionControl: true });
     miniMaps.push(map);
     addTiles(map);
@@ -344,7 +406,7 @@
       return;
     }
     const layer = L.geoJSON({ type: "FeatureCollection", features }, {
-      style: { fillColor: "#3388ff", fillOpacity: 0.7, color: "#fff", weight: 2 },
+      style: { fillColor: color, fillOpacity: 0.7, color: "#fff", weight: 2 },
       onEachFeature: (f, l) => l.bindTooltip(esc(f.properties.prov_name))
     }).addTo(map);
     map.fitBounds(layer.getBounds(), { padding: [10, 10] });

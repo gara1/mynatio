@@ -71,8 +71,14 @@
         <button type="button" id="refreshButton" class="btn-secondary">Aggiorna</button>
       </div>
 
-      <h2>Mappa aggregata</h2>
-      <p class="hint">Più è scura una provincia, più nazioni la includono.</p>
+      <div class="agg-head">
+        <h2>Mappa aggregata</h2>
+        <div class="segmented" role="group" aria-label="Modalità colori">
+          <button type="button" data-mode="nazioni" class="active">Per nazione</button>
+          <button type="button" data-mode="densita">Densità</button>
+        </div>
+      </div>
+      <p class="hint" id="aggHint"></p>
       <div id="map-aggregata" class="map map-medium"><p class="map-status">Caricamento…</p></div>
 
       <h2>Tutte le nazioni <span id="galleryCount" class="muted"></span></h2>
