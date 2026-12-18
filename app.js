@@ -25,6 +25,15 @@
     p.classList.toggle("error", !!isError);
   }
 
+  // Colori suggeriti nel modulo: ben distinguibili tra loro
+  const PRESET_COLORS = ["#e6194b", "#f58231", "#ffe119", "#3cb44b", "#42d4f4",
+                         "#4363d8", "#911eb4", "#f032e6", "#9a6324"];
+
+  // Accetta solo "#rrggbb": il valore finisce negli attributi style, quindi niente altro passa
+  function validColor(c) {
+    return typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : null;
+  }
+
   function addTiles(map) {
     L.tileLayer(TILE_URL, { attribution: TILE_ATTR, maxZoom: 18 }).addTo(map);
   }
@@ -88,13 +97,40 @@
     let geoLayer = null;
 
     const baseStyle = { color: "#000", weight: 1, fillColor: "#ffffff", fillOpacity: 0.7 };
-    const selStyle = { fillColor: "#ff0000" };
+
+    // --- colore della nazione: suggeriti + selettore libero; le province selezionate lo mostrano in anteprima
+    const colorInput = $("color");
+    const presetsEl = $("colorPresets");
+    PRESET_COLORS.forEach((c) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.style.background = c;
+      b.dataset.color = c;
+      b.title = c;
+      b.setAttribute("aria-label", "Colore " + c);
+      b.addEventListener("click", () => setColor(c));
+      presetsEl.appendChild(b);
+    });
+    function currentColor() { return validColor(colorInput.value) || PRESET_COLORS[0]; }
+    function setColor(c) {
+      colorInput.value = c;
+      onColorChange();
+    }
+    function onColorChange() {
+      const c = currentColor();
+      presetsEl.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.color === c)));
+      colorInput.classList.toggle("custom", !PRESET_COLORS.includes(c));
+      selected.forEach((layer) => layer.setStyle({ fillColor: c }));
+    }
+    function randomPreset() { return PRESET_COLORS[Math.floor(Math.random() * PRESET_COLORS.length)]; }
+    colorInput.addEventListener("input", onColorChange);
+    setColor(randomPreset());
 
     function idOf(layer) { return String(layer.feature.properties[ID_PROP]); }
 
     function select(layer) {
       selected.set(idOf(layer), layer);
-      layer.setStyle(selStyle);
+      layer.setStyle({ fillColor: currentColor() });
     }
     function deselect(layer) {
       selected.delete(idOf(layer));
@@ -175,12 +211,14 @@
             name: $("name").value.trim(),
             email: $("email").value.trim(),
             comment: $("comment").value.trim(),
+            color: currentColor(),
             website: $("website").value // honeypot
           })
         });
         showMsg("Nazione salvata! La trovi nella Galleria.", true);
         form.reset();
         clearAll(); updateCount();
+        setColor(randomPreset());
         galleryDirty = true;
       } catch (err) {
         showMsg("Salvataggio non riuscito: " + err.message, false);
@@ -216,10 +254,13 @@
     return SCALE[idx];
   }
 
-  // Colore fisso per ogni nazione, ricavato dal suo ID: tonalità distanziate
-  // con l'angolo aureo, così nazioni con ID vicini hanno colori ben diversi.
-  function nationColor(id) {
-    const n = Number(id) || 0;
+  // Colore di una nazione: quello scelto da chi l'ha creata, se valido; altrimenti
+  // un colore fisso ricavato dal suo ID, con tonalità distanziate con l'angolo aureo,
+  // così nazioni con ID vicini hanno colori ben diversi.
+  function nationColor(s) {
+    const chosen = validColor(s.color);
+    if (chosen) return chosen;
+    const n = Number(s.id) || 0;
     const hue = Math.round((n * 137.508) % 360);
     const light = [45, 38, 52][n % 3];
     return "hsl(" + hue + ", 70%, " + light + "%)";
@@ -294,7 +335,7 @@
         if (list.length) {
           html += "<strong>In " + list.length + " nazion" + (list.length === 1 ? "e" : "i") + ":</strong><ul>";
           list.slice(0, 15).forEach((s) => {
-            html += '<li><span class="swatch" style="background:' + nationColor(s.id) + '"></span>' + esc(s.name) + "</li>";
+            html += '<li><span class="swatch" style="background:' + nationColor(s) + '"></span>' + esc(s.name) + "</li>";
           });
           if (list.length > 15) html += "<li>… e altre " + (list.length - 15) + "</li>";
           html += "</ul>";
@@ -311,7 +352,7 @@
       selezioni.slice().reverse().forEach((s) => {
         const features = parseIds(s.province_ids).map((id) => byId.get(id)).filter(Boolean);
         if (!features.length) return;
-        const c = nationColor(s.id);
+        const c = nationColor(s);
         L.geoJSON({ type: "FeatureCollection", features }, {
           interactive: false,
           style: { fillColor: c, fillOpacity: opacity, color: c, weight: 1.5 }
@@ -329,7 +370,7 @@
       if (byNation) {
         html = "<strong>Nazioni</strong><br>";
         selezioni.slice(0, 12).forEach((s) => {
-          html += '<i style="background:' + nationColor(s.id) + '"></i>' + esc(s.name) + "<br>";
+          html += '<i style="background:' + nationColor(s) + '"></i>' + esc(s.name) + "<br>";
         });
         if (selezioni.length > 12) html += "… e altre " + (selezioni.length - 12);
         if (!selezioni.length) html += "<em>nessuna</em>";
@@ -377,7 +418,7 @@
       const features = parseIds(s.province_ids).map((id) => byId.get(id)).filter(Boolean);
       const date = s.created_at ? new Date(s.created_at.replace(" ", "T")) : null;
       const card = document.createElement("article");
-      const color = nationColor(s.id);
+      const color = nationColor(s);
       card.className = "card gallery-card";
       card.style.setProperty("--nation", color);
       card.innerHTML =

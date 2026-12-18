@@ -52,6 +52,12 @@
           <label for="comment">Commento</label>
           <textarea id="comment" name="comment" rows="5" maxlength="2000" required></textarea>
 
+          <label for="color">Colore della nazione</label>
+          <div class="color-picker">
+            <div id="colorPresets" class="color-presets" role="group" aria-label="Colori suggeriti"></div>
+            <input type="color" id="color" name="color" value="#e6194b" title="Scegli un altro colore" aria-label="Scegli un altro colore">
+          </div>
+
           <!-- campo trappola anti-spam: invisibile agli utenti -->
           <div class="hp" aria-hidden="true">
             <label for="website">Lascia vuoto</label>

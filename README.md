@@ -21,6 +21,12 @@ aruba-api/                                                  -> hosting Aruba
 
 La tabella usata è `selezioni_province`, la stessa di prima.
 
+### Colore delle nazioni
+
+Chi crea una nazione può sceglierne il colore. Per salvarlo serve la colonna `color`:
+esegui una volta `aruba-api/aggiungi_colore.sql` da phpMyAdmin (scheda SQL).
+Finché la colonna non c'è, l'API funziona lo stesso e le nazioni usano il colore automatico.
+
 ## 2. GitHub Pages
 
 1. In `config.js` imposta `API_BASE` con l'indirizzo della cartella del punto 1.
