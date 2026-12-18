@@ -5,6 +5,7 @@
   const ID_PROP = "prov_istat_code_num"; // ID numerico salvato nel database
   const ITALY_CENTER = [42.5, 12.5];
 
+  // Tessere OpenStreetMap, rese grigie e chiare via CSS (.leaflet-tile-pane) così le province colorate risaltano
   const TILE_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
   const TILE_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
@@ -85,7 +86,7 @@
 
   function initCrea() {
     const mapEl = $("map-crea");
-    const map = L.map(mapEl, { boxZoom: false, scrollWheelZoom: false, touchZoom: false })
+    const map = L.map(mapEl, { boxZoom: false, scrollWheelZoom: false, touchZoom: false, zoomSnap: 0.25 })
       .setView(ITALY_CENTER, 6);
     addTiles(map);
 
@@ -96,7 +97,7 @@
     const selected = new Map(); // id -> layer
     let geoLayer = null;
 
-    const baseStyle = { color: "#000", weight: 1, fillColor: "#ffffff", fillOpacity: 0.7 };
+    const baseStyle = { color: "#5f7382", weight: 0.8, fillColor: "#ffffff", fillOpacity: 0.75 };
 
     // --- colore della nazione: suggeriti + selettore libero; le province selezionate lo mostrano in anteprima
     const colorInput = $("color");
@@ -141,7 +142,8 @@
       selected.clear();
     }
     function updateCount() {
-      $("selectedCount").textContent = "Province selezionate: " + selected.size;
+      $("selectedCount").textContent = selected.size === 0 ? "Nessuna provincia selezionata"
+        : selected.size + (selected.size === 1 ? " provincia selezionata" : " province selezionate");
       const names = [...selected.values()].map((l) => l.feature.properties.prov_name).sort();
       $("selectedNames").textContent = names.join(", ");
     }
@@ -234,7 +236,7 @@
   let observer = null;
 
   function initGalleria() {
-    aggMap = L.map($("map-aggregata"), { scrollWheelZoom: false }).setView(ITALY_CENTER, 5);
+    aggMap = L.map($("map-aggregata"), { scrollWheelZoom: false, zoomSnap: 0.25 }).setView(ITALY_CENTER, 5);
     addTiles(aggMap);
     aggMap.on("click", () => aggMap.scrollWheelZoom.enable());
     aggMap.on("mouseout", () => aggMap.scrollWheelZoom.disable());
@@ -325,7 +327,7 @@
       style: (f) => {
         const n = (nations[String(f.properties[ID_PROP])] || []).length;
         if (byNation || !n) {
-          return { fillColor: "#d3d3d3", fillOpacity: byNation && n ? 0 : 0.25, color: "#bbb", weight: 1 };
+          return { fillColor: "#ffffff", fillOpacity: byNation && n ? 0 : 0.6, color: "#9aabb7", weight: 0.7 };
         }
         return { fillColor: colorFor(n, max), fillOpacity: 0.85, color: "#fff", weight: 1 };
       },
@@ -360,7 +362,8 @@
       });
     }
 
-    if (!aggFitted) { aggMap.fitBounds(aggLayer.getBounds()); aggFitted = true; }
+    // invalidateSize: la mappa può essere nata mentre la scheda cambiava, con dimensioni non aggiornate
+    if (!aggFitted) { aggMap.invalidateSize(); aggMap.fitBounds(aggLayer.getBounds()); aggFitted = true; }
 
     if (aggLegend) aggMap.removeControl(aggLegend);
     aggLegend = L.control({ position: "bottomright" });
@@ -385,7 +388,7 @@
             html += '<i style="background:' + c + '"></i>' + (from === to ? from : from + "–" + to) + "<br>";
           });
         }
-        html += '<i style="background:#d3d3d3"></i>0';
+        html += '<i style="background:#ffffff"></i>0';
       }
       div.innerHTML = html;
       return div;
@@ -419,13 +422,13 @@
       const date = s.created_at ? new Date(s.created_at.replace(" ", "T")) : null;
       const card = document.createElement("article");
       const color = nationColor(s);
-      card.className = "card gallery-card";
+      card.className = "gallery-card";
       card.style.setProperty("--nation", color);
       card.innerHTML =
         '<div class="body">' +
-          "<h3><span class=\"swatch\" style=\"background:" + color + "\"></span>" + esc(s.name) + "</h3>" +
-          '<div class="meta">' + features.length + " provinc" + (features.length === 1 ? "ia" : "e") +
-            (date && !isNaN(date) ? " · " + date.toLocaleDateString("it-IT") : "") + "</div>" +
+          "<h3>" + esc(s.name) + "</h3>" +
+          '<div class="meta"><span>' + features.length + " provinc" + (features.length === 1 ? "ia" : "e") + "</span>" +
+            (date && !isNaN(date) ? "<span>" + date.toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric" }) + "</span>" : "") + "</div>" +
           '<p class="comment">' + esc(s.comment) + "</p>" +
         "</div>" +
         '<div class="map map-small"></div>';
@@ -438,7 +441,7 @@
   }
 
   function drawMiniMap(el, features, color) {
-    const map = L.map(el, { scrollWheelZoom: false, attributionControl: true });
+    const map = L.map(el, { scrollWheelZoom: false, zoomControl: false, attributionControl: true });
     miniMaps.push(map);
     addTiles(map);
     if (!features.length) {
@@ -447,7 +450,7 @@
       return;
     }
     const layer = L.geoJSON({ type: "FeatureCollection", features }, {
-      style: { fillColor: color, fillOpacity: 0.7, color: "#fff", weight: 2 },
+      style: { fillColor: color, fillOpacity: 0.75, color: color, weight: 1.5 },
       onEachFeature: (f, l) => l.bindTooltip(esc(f.properties.prov_name))
     }).addTo(map);
     map.fitBounds(layer.getBounds(), { padding: [10, 10] });

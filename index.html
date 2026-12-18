@@ -3,14 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>mynatio · Crea la tua nazione</title>
+  <title>Crea la tua nazione | mynatio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;0,800;1,500;1,700&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="https://mynatio.com" target="_blank" rel="noopener">mynatio.com</a>
+    <a class="brand" href="https://mynatio.com" target="_blank" rel="noopener">mynatio</a>
     <nav class="tabs" role="tablist">
       <a href="#crea" class="tab" data-tab="crea" role="tab">Crea</a>
       <a href="#galleria" class="tab" data-tab="galleria" role="tab">Galleria</a>
@@ -20,43 +23,47 @@
   <main>
     <!-- ===================== CREA ===================== -->
     <section id="view-crea" class="view" hidden>
-      <h1>Crea la tua nazione</h1>
-      <details class="instructions" open>
-        <summary>Istruzioni</summary>
-        <ul>
-          <li>Clicca su una provincia per selezionarla o deselezionarla.</li>
-          <li>Tieni premuto <kbd>Shift</kbd> e trascina per selezionare più province con un rettangolo.</li>
-          <li>Aggiungi anche <kbd>Ctrl</kbd> per sommare il rettangolo alla selezione esistente.</li>
-          <li>Clicca sulla mappa per abilitare lo zoom con la rotellina.</li>
-        </ul>
-      </details>
+      <div class="page-head">
+        <h1>Disegna la tua nazione</h1>
+        <p class="lede">Scegli le province che ne fanno parte, dalle un nome e un colore, poi salvala nella galleria.</p>
+      </div>
 
       <div class="crea-layout">
         <div class="map-wrap">
           <div id="map-crea" class="map map-large"><p class="map-status">Caricamento mappa…</p></div>
           <div class="map-toolbar">
-            <span id="selectedCount">Province selezionate: 0</span>
-            <button type="button" id="clearButton" class="btn-secondary">Pulisci selezione</button>
+            <span id="selectedCount">Nessuna provincia selezionata</span>
+            <button type="button" id="clearButton" class="btn-secondary">Svuota selezione</button>
           </div>
           <p id="selectedNames" class="selected-names"></p>
+          <details class="instructions">
+            <summary>Come selezionare le province</summary>
+            <ul>
+              <li>Clicca una provincia per aggiungerla o toglierla.</li>
+              <li>Tieni premuto <kbd>Shift</kbd> e trascina per selezionare tutte quelle dentro un rettangolo.</li>
+              <li>Con <kbd>Shift</kbd> + <kbd>Ctrl</kbd> il rettangolo si aggiunge alla selezione invece di sostituirla.</li>
+              <li>Clicca sulla mappa per attivare lo zoom con la rotellina.</li>
+            </ul>
+          </details>
         </div>
 
-        <form id="saveForm" class="card form" novalidate>
-          <h2>Salva la tua nazione</h2>
-          <label for="name">Nome della nazione</label>
+        <form id="saveForm" class="panel form" novalidate>
+          <h2>La tua nazione</h2>
+          <label for="name">Nome</label>
           <input type="text" id="name" name="name" maxlength="255" required>
 
-          <label for="email">Email <small>(non viene pubblicata)</small></label>
-          <input type="email" id="email" name="email" maxlength="255" required>
-
-          <label for="comment">Commento</label>
-          <textarea id="comment" name="comment" rows="5" maxlength="2000" required></textarea>
-
-          <label for="color">Colore della nazione</label>
+          <label for="color">Colore</label>
           <div class="color-picker">
             <div id="colorPresets" class="color-presets" role="group" aria-label="Colori suggeriti"></div>
             <input type="color" id="color" name="color" value="#e6194b" title="Scegli un altro colore" aria-label="Scegli un altro colore">
           </div>
+
+          <label for="comment">Descrizione</label>
+          <textarea id="comment" name="comment" rows="5" maxlength="2000" required
+                    placeholder="Perché queste province? Com'è la vita da voi?"></textarea>
+
+          <label for="email">Email <small>non viene pubblicata</small></label>
+          <input type="email" id="email" name="email" maxlength="255" required>
 
           <!-- campo trappola anti-spam: invisibile agli utenti -->
           <div class="hp" aria-hidden="true">
@@ -64,7 +71,7 @@
             <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
           </div>
 
-          <button type="submit" id="submitButton">Invia</button>
+          <button type="submit" id="submitButton">Salva la nazione</button>
           <p id="formMessage" class="form-message" role="status"></p>
         </form>
       </div>
@@ -72,13 +79,16 @@
 
     <!-- ===================== GALLERIA ===================== -->
     <section id="view-galleria" class="view" hidden>
-      <div class="galleria-head">
-        <h1>Galleria nazioni personali</h1>
+      <div class="page-head galleria-head">
+        <div>
+          <h1>Galleria</h1>
+          <p class="lede">Tutte le nazioni create finora, prima insieme e poi una per una.</p>
+        </div>
         <button type="button" id="refreshButton" class="btn-secondary">Aggiorna</button>
       </div>
 
       <div class="agg-head">
-        <h2>Mappa aggregata</h2>
+        <h2>Tutte insieme</h2>
         <div class="segmented" role="group" aria-label="Modalità colori">
           <button type="button" data-mode="nazioni" class="active">Per nazione</button>
           <button type="button" data-mode="densita">Densità</button>
@@ -87,7 +97,7 @@
       <p class="hint" id="aggHint"></p>
       <div id="map-aggregata" class="map map-medium"><p class="map-status">Caricamento…</p></div>
 
-      <h2>Tutte le nazioni <span id="galleryCount" class="muted"></span></h2>
+      <h2 class="gallery-title">Una per una <span id="galleryCount" class="muted"></span></h2>
       <div id="gallery" class="gallery"></div>
     </section>
   </main>
