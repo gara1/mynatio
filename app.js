@@ -55,6 +55,49 @@
     return geojsonPromise;
   }
 
+  // Fonde più province in un'unica area e ne restituisce i contorni, come anelli [lat, lng].
+  // In province.geojson due province vicine hanno sul confine gli stessi identici vertici, percorsi
+  // in senso opposto: i lati presenti nei due versi sono quindi confini interni e si eliminano.
+  function mergeProvinces(features) {
+    const edges = new Map(); // "a|b" -> [a, b]
+    new Set(features).forEach(({ geometry: g }) => {
+      const polygons = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+      polygons.forEach((rings) => rings.forEach((ring) => {
+        for (let i = 1; i < ring.length; i++) {
+          const a = ring[i - 1], b = ring[i];
+          const ka = a.join(), kb = b.join();
+          if (ka !== kb && !edges.delete(kb + "|" + ka)) edges.set(ka + "|" + kb, [a, b]);
+        }
+      }));
+    });
+
+    // Ricompone i lati rimasti in anelli chiusi
+    const next = new Map(); // vertice -> vertici successivi
+    edges.forEach(([a, b]) => {
+      const k = a.join();
+      if (next.has(k)) next.get(k).push(b); else next.set(k, [b]);
+    });
+    const outlines = [];
+    next.forEach((ends) => {
+      while (ends.length) {
+        const ring = [];
+        let out = ends;
+        while (out && out.length) {
+          const p = out.pop();
+          ring.push([p[1], p[0]]);
+          out = next.get(p.join());
+        }
+        outlines.push(ring);
+      }
+    });
+    return outlines;
+  }
+
+  // Un solo poligono con tutti i contorni: la regola "evenodd" di Leaflet lascia vuoti i buchi
+  function nationLayer(features, options) {
+    return L.polygon(mergeProvinces(features), options);
+  }
+
   async function api(path, options) {
     if (!API_BASE) throw new Error("API_BASE non configurato in config.js");
     const res = await fetch(API_BASE + "/" + path, options);
@@ -327,7 +370,8 @@
       style: (f) => {
         const n = (nations[String(f.properties[ID_PROP])] || []).length;
         if (byNation || !n) {
-          return { fillColor: "#ffffff", fillOpacity: byNation && n ? 0 : 0.6, color: "#9aabb7", weight: 0.7 };
+          // dentro le nazioni niente confini provinciali: lì si vede solo il contorno della nazione
+          return { stroke: !n, fillColor: "#ffffff", fillOpacity: n ? 0 : 0.6, color: "#9aabb7", weight: 0.7 };
         }
         return { fillColor: colorFor(n, max), fillOpacity: 0.85, color: "#fff", weight: 1 };
       },
@@ -355,9 +399,8 @@
         const features = parseIds(s.province_ids).map((id) => byId.get(id)).filter(Boolean);
         if (!features.length) return;
         const c = nationColor(s);
-        L.geoJSON({ type: "FeatureCollection", features }, {
-          interactive: false,
-          style: { fillColor: c, fillOpacity: opacity, color: c, weight: 1.5 }
+        nationLayer(features, {
+          interactive: false, fillColor: c, fillOpacity: opacity, color: c, weight: 1.5
         }).addTo(aggLayer);
       });
     }
@@ -449,8 +492,12 @@
       setStatus(el, "Nessuna provincia valida in questa nazione.");
       return;
     }
+    nationLayer(features, {
+      interactive: false, fillColor: color, fillOpacity: 0.75, color: color, weight: 1.5
+    }).addTo(map);
+    // Province invisibili sopra l'area unita: servono solo a mostrare il nome al passaggio del mouse
     const layer = L.geoJSON({ type: "FeatureCollection", features }, {
-      style: { fillColor: color, fillOpacity: 0.75, color: color, weight: 1.5 },
+      style: { stroke: false, fillOpacity: 0 },
       onEachFeature: (f, l) => l.bindTooltip(esc(f.properties.prov_name))
     }).addTo(map);
     map.fitBounds(layer.getBounds(), { padding: [10, 10] });
