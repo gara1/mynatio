@@ -135,6 +135,13 @@ button:disabled { opacity: .55; cursor: wait; }
 
 .legend { background: var(--carta); padding: 8px 10px; border: 1px solid var(--mare-scuro); border-radius: 3px;
   font-size: 13px; line-height: 20px; color: var(--inchiostro); max-width: 220px; }
+.legend { max-height: 260px; overflow-y: auto; }
+.legend-nation { display: block; width: 100%; padding: 2px 0; background: none; color: inherit;
+  font-weight: 400; line-height: 20px; text-align: left; overflow-wrap: anywhere; }
+.legend-nation:hover { text-decoration: underline; }
+.legend-nation:focus-visible { outline-offset: -2px; }
+.legend-nation[aria-pressed=false] { color: #5d6f7c; text-decoration: line-through; }
+.legend-nation[aria-pressed=false] i { background: transparent !important; }
 .legend strong { font-family: var(--serif); font-size: 15px; }
 .legend i { width: 14px; height: 14px; float: left; margin: 3px 7px 0 0; border-radius: 50%;
   box-shadow: 0 0 0 1px rgba(28, 42, 57, .3); }

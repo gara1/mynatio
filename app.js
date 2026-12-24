@@ -340,6 +340,7 @@
   let aggMode = "nazioni";
   let aggData = null; // { data, byId, selezioni }
   let aggFitted = false;
+  const hiddenNations = new Set(); // id delle nazioni nascoste cliccando sull'elenco
 
   document.querySelectorAll(".segmented button").forEach((b) => {
     b.addEventListener("click", () => {
@@ -359,22 +360,27 @@
     const byNation = aggMode === "nazioni";
 
     $("aggHint").textContent = byNation
-      ? "Ogni nazione ha il suo colore; dove si sovrappongono i colori si mescolano."
+      ? "Ogni nazione ha il suo colore; dove si sovrappongono i colori si mescolano. Clicca un nome nell'elenco per mostrarla o nasconderla."
       : "Più è scura una provincia, più nazioni la includono.";
+
+    const isVisible = (s) => !hiddenNations.has(String(s.id));
+    const baseStyle = (f) => {
+      const list = nations[String(f.properties[ID_PROP])] || [];
+      const n = byNation ? list.filter(isVisible).length : list.length;
+      if (byNation || !n) {
+        // dentro le nazioni visibili niente confini provinciali: lì si vede solo il contorno della nazione
+        return { stroke: !n, fillColor: "#ffffff", fillOpacity: n ? 0 : 0.6, color: "#9aabb7", weight: 0.7 };
+      }
+      return { fillColor: colorFor(n, max), fillOpacity: 0.85, color: "#fff", weight: 1 };
+    };
+    const nationLayers = new Map(); // id nazione -> livello colorato
 
     if (aggLayer) aggMap.removeLayer(aggLayer);
     aggLayer = L.featureGroup().addTo(aggMap);
 
     // Strato di base: tutte le province, con il popup che elenca le nazioni
-    L.geoJSON(data, {
-      style: (f) => {
-        const n = (nations[String(f.properties[ID_PROP])] || []).length;
-        if (byNation || !n) {
-          // dentro le nazioni niente confini provinciali: lì si vede solo il contorno della nazione
-          return { stroke: !n, fillColor: "#ffffff", fillOpacity: n ? 0 : 0.6, color: "#9aabb7", weight: 0.7 };
-        }
-        return { fillColor: colorFor(n, max), fillOpacity: 0.85, color: "#fff", weight: 1 };
-      },
+    const baseLayer = L.geoJSON(data, {
+      style: baseStyle,
       onEachFeature: (f, layer) => {
         const list = nations[String(f.properties[ID_PROP])] || [];
         let html = "<h4>" + esc(f.properties.prov_name) + " (" + esc(f.properties.prov_acr) + ")</h4>";
@@ -399,10 +405,22 @@
         const features = parseIds(s.province_ids).map((id) => byId.get(id)).filter(Boolean);
         if (!features.length) return;
         const c = nationColor(s);
-        nationLayer(features, {
-          interactive: false, fillColor: c, fillOpacity: opacity, color: c, weight: 1.5
-        }).addTo(aggLayer);
+        const visible = isVisible(s);
+        nationLayers.set(String(s.id), nationLayer(features, {
+          interactive: false, stroke: visible, fill: visible,
+          fillColor: c, fillOpacity: opacity, color: c, weight: 1.5
+        }).addTo(aggLayer));
       });
+    }
+
+    // Mostra o nasconde una nazione. Si cambia solo lo stile, così l'ordine dei livelli resta uguale
+    function toggleNation(id) {
+      const visible = hiddenNations.delete(id);
+      if (!visible) hiddenNations.add(id);
+      const layer = nationLayers.get(id);
+      if (layer) layer.setStyle({ stroke: visible, fill: visible });
+      baseLayer.setStyle(baseStyle);
+      return visible;
     }
 
     // invalidateSize: la mappa può essere nata mentre la scheda cambiava, con dimensioni non aggiornate
@@ -414,11 +432,11 @@
       const div = L.DomUtil.create("div", "legend");
       let html;
       if (byNation) {
-        html = "<strong>Nazioni</strong><br>";
-        selezioni.slice(0, 12).forEach((s) => {
-          html += '<i style="background:' + nationColor(s) + '"></i>' + esc(s.name) + "<br>";
+        html = "<strong>Nazioni</strong>";
+        selezioni.forEach((s) => {
+          html += '<button type="button" class="legend-nation" data-id="' + esc(s.id) + '" aria-pressed="' + isVisible(s) +
+            '" title="Mostra o nascondi sulla mappa"><i style="background:' + nationColor(s) + '"></i>' + esc(s.name) + "</button>";
         });
-        if (selezioni.length > 12) html += "… e altre " + (selezioni.length - 12);
         if (!selezioni.length) html += "<em>nessuna</em>";
       } else {
         html = "<strong>N. nazioni</strong><br>";
@@ -434,6 +452,13 @@
         html += '<i style="background:#ffffff"></i>0';
       }
       div.innerHTML = html;
+      div.addEventListener("click", (e) => {
+        const b = e.target.closest(".legend-nation");
+        if (b) b.setAttribute("aria-pressed", String(toggleNation(b.dataset.id)));
+      });
+      // click e rotellina sull'elenco non devono agire sulla mappa sottostante
+      L.DomEvent.disableClickPropagation(div);
+      L.DomEvent.disableScrollPropagation(div);
       return div;
     };
     aggLegend.addTo(aggMap);
