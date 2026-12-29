@@ -93,6 +93,45 @@
     return outlines;
   }
 
+  // Province confinanti: id -> insieme degli id con cui condividono un tratto di confine
+  // (stesso principio di mergeProvinces: lo stesso lato percorso nei due versi)
+  function buildNeighbors(features) {
+    const neighbors = new Map();
+    const owner = new Map(); // "a|b" -> id della provincia che ha quel lato
+    features.forEach(({ geometry: g, properties }) => {
+      const id = String(properties[ID_PROP]);
+      neighbors.set(id, new Set());
+      const polygons = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+      polygons.forEach((rings) => rings.forEach((ring) => {
+        const keys = ring.map((p) => p.join());
+        for (let i = 1; i < keys.length; i++) {
+          const other = owner.get(keys[i] + "|" + keys[i - 1]);
+          if (other !== undefined && other !== id) {
+            neighbors.get(id).add(other);
+            neighbors.get(other).add(id);
+          }
+          owner.set(keys[i - 1] + "|" + keys[i], id);
+        }
+      }));
+    });
+    return neighbors;
+  }
+
+  // Divide un elenco di id in gruppi di province contigue
+  function contiguousGroups(ids, neighbors) {
+    const left = new Set(ids);
+    const groups = [];
+    left.forEach((start) => {
+      left.delete(start);
+      const group = [start];
+      for (const id of group) { // l'elenco cresce mentre lo si percorre
+        neighbors.get(id).forEach((n) => { if (left.delete(n)) group.push(n); });
+      }
+      groups.push(group);
+    });
+    return groups;
+  }
+
   // Un solo poligono con tutti i contorni: la regola "evenodd" di Leaflet lascia vuoti i buchi
   function nationLayer(features, options) {
     return L.polygon(mergeProvinces(features), options);
@@ -139,6 +178,7 @@
 
     const selected = new Map(); // id -> layer
     let geoLayer = null;
+    let neighbors = null; // id -> id delle province confinanti
 
     const baseStyle = { color: "#5f7382", weight: 0.8, fillColor: "#ffffff", fillOpacity: 0.75 };
 
@@ -184,6 +224,31 @@
       selected.forEach((layer) => layer.setStyle({ fillColor: baseStyle.fillColor }));
       selected.clear();
     }
+    // Avviso sulla mappa quando una scelta non rispetta la regola delle province confinanti
+    function warn(latlng, text) {
+      L.popup({ className: "map-warning" }).setLatLng(latlng).setContent(esc(text)).openOn(map);
+    }
+
+    // La selezione resta sempre un'unica area di province confinanti
+    function toggle(layer, latlng) {
+      const id = idOf(layer);
+      const name = layer.feature.properties.prov_name;
+      if (selected.has(id)) {
+        const rest = [...selected.keys()].filter((k) => k !== id);
+        if (contiguousGroups(rest, neighbors).length > 1) {
+          warn(latlng, "Senza " + name + " la nazione resterebbe divisa in più parti. Togli prima le province più esterne.");
+          return;
+        }
+        deselect(layer);
+      } else {
+        if (selected.size && ![...neighbors.get(id)].some((n) => selected.has(n))) {
+          warn(latlng, name + " non confina con le province già selezionate.");
+          return;
+        }
+        select(layer);
+      }
+    }
+
     function updateCount() {
       $("selectedCount").textContent = selected.size === 0 ? "Nessuna provincia selezionata"
         : selected.size + (selected.size === 1 ? " provincia selezionata" : " province selezionate");
@@ -193,13 +258,14 @@
 
     loadGeojson().then(({ data }) => {
       setStatus(mapEl, null);
+      neighbors = buildNeighbors(data.features);
       geoLayer = L.geoJSON(data, {
         style: () => baseStyle,
         onEachFeature: (feature, layer) => {
           layer.bindTooltip(feature.properties.prov_name, { sticky: true });
           layer.on("click", (e) => {
             if (e.originalEvent.shiftKey) return; // gestito dal rettangolo
-            selected.has(idOf(layer)) ? deselect(layer) : select(layer);
+            toggle(layer, e.latlng);
             updateCount();
           });
         }
@@ -223,7 +289,21 @@
     function endBox(e) {
       if (!dragStart) return;
       const bounds = L.latLngBounds(dragStart, e.latlng || dragStart);
-      geoLayer.eachLayer((layer) => { if (bounds.intersects(layer.getBounds())) select(layer); });
+      const candidates = new Map();
+      geoLayer.eachLayer((layer) => {
+        if (!selected.has(idOf(layer)) && bounds.intersects(layer.getBounds())) candidates.set(idOf(layer), layer);
+      });
+      // si tiene il gruppo che contiene la selezione esistente oppure, se non c'è, il più numeroso
+      const groups = contiguousGroups([...selected.keys(), ...candidates.keys()], neighbors);
+      const kept = selected.size ? groups[0] : groups.sort((a, b) => b.length - a.length)[0] || [];
+      let added = 0;
+      kept.forEach((id) => { if (candidates.has(id)) { select(candidates.get(id)); added++; } });
+      const skipped = candidates.size - added;
+      if (skipped) {
+        // dopo il click che chiude il trascinamento, altrimenti Leaflet chiuderebbe subito l'avviso
+        setTimeout(() => warn(bounds.getCenter(), (skipped === 1 ? "1 provincia esclusa" : skipped + " province escluse") +
+          " perché non confinant" + (skipped === 1 ? "e" : "i") + " con il resto della nazione."), 0);
+      }
       if (box) map.removeLayer(box);
       box = null; dragStart = null;
       map.dragging.enable();
