@@ -93,6 +93,13 @@
     return outlines;
   }
 
+  // Collegamenti via mare: coppie di province (ID ISTAT) considerate confinanti
+  const SEA_LINKS = [
+    ["83", "80"], // Messina - Reggio di Calabria (Stretto)
+    ["90", "49"], // Sassari - Livorno
+    ["90", "58"]  // Sassari - Roma (Olbia - Civitavecchia)
+  ];
+
   // Province confinanti: id -> insieme degli id con cui condividono un tratto di confine
   // (stesso principio di mergeProvinces: lo stesso lato percorso nei due versi)
   function buildNeighbors(features) {
@@ -114,6 +121,7 @@
         }
       }));
     });
+    SEA_LINKS.forEach(([a, b]) => { neighbors.get(a).add(b); neighbors.get(b).add(a); });
     return neighbors;
   }
 
