@@ -8,7 +8,7 @@ Pagina statica (GitHub Pages) con due schede:
 I dati restano su Aruba: la pagina chiama due script PHP via `fetch`.
 
 ```
-index.html, app.js, style.css, config.js, province.geojson  -> GitHub Pages
+index.html, app.js, avatars.js, style.css, config.js, province.geojson  -> GitHub Pages
 aruba-api/                                                  -> hosting Aruba
 ```
 
@@ -26,6 +26,12 @@ La tabella usata è `selezioni_province`, la stessa di prima.
 Chi crea una nazione può sceglierne il colore. Per salvarlo serve la colonna `color`:
 esegui una volta `aruba-api/aggiungi_colore.sql` da phpMyAdmin (scheda SQL).
 Finché la colonna non c'è, l'API funziona lo stesso e le nazioni usano il colore automatico.
+
+### Avatar di chi gestisce la nazione
+
+Chi crea una nazione può scegliere fino a 5 avatar (disegnati in `avatars.js`). Per salvarli serve la
+colonna `avatars`: esegui una volta `aruba-api/aggiungi_avatar.sql` da phpMyAdmin (scheda SQL).
+Finché la colonna non c'è, le nazioni mostrano un avatar neutro.
 
 ## 2. GitHub Pages
 

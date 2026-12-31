@@ -59,6 +59,9 @@
             <input type="color" id="color" name="color" value="#e6194b" title="Scegli un altro colore" aria-label="Scegli un altro colore">
           </div>
 
+          <div id="avatarsLabel" class="form-label">Chi la gestisce <small>fino a 5 avatar, facoltativo</small></div>
+          <div id="avatarPicker" class="avatar-picker" role="group" aria-labelledby="avatarsLabel"></div>
+
           <label for="comment">Descrizione</label>
           <textarea id="comment" name="comment" rows="5" maxlength="2000" required
                     placeholder="Perché queste province? Com'è la vita da voi?"></textarea>
@@ -106,6 +109,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="config.js"></script>
+  <script src="avatars.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

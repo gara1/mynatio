@@ -35,6 +35,16 @@
     return typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : null;
   }
 
+  // Avatar di chi gestisce una nazione, sul colore della nazione; uno neutro se non sono stati scelti
+  const AVATARS = window.MYNATIO_AVATARS;
+  const MAX_AVATARS = 5;
+  function avatarsHtml(s, color) {
+    const known = (Array.isArray(s.avatars) ? s.avatars : [])
+      .filter((n) => Number.isInteger(n) && n >= 1 && n <= AVATARS.count).slice(0, MAX_AVATARS);
+    return '<span class="avatars" style="--nation:' + color + '">' +
+      (known.length ? known : [0]).map((n) => '<span class="avatar">' + AVATARS.svg(n) + "</span>").join("") + "</span>";
+  }
+
   function addTiles(map) {
     L.tileLayer(TILE_URL, { attribution: TILE_ATTR, maxZoom: 18 }).addTo(map);
   }
@@ -213,10 +223,37 @@
       presetsEl.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.color === c)));
       colorInput.classList.toggle("custom", !PRESET_COLORS.includes(c));
       selected.forEach((layer) => layer.setStyle({ fillColor: c }));
+      $("avatarPicker").style.setProperty("--nation", c);
     }
     function randomPreset() { return PRESET_COLORS[Math.floor(Math.random() * PRESET_COLORS.length)]; }
     colorInput.addEventListener("input", onColorChange);
     setColor(randomPreset());
+
+    // --- avatar di chi gestisce la nazione
+    const pickedAvatars = new Set();
+    const avatarButtons = [];
+    for (let n = 1; n <= AVATARS.count; n++) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "avatar";
+      b.innerHTML = AVATARS.svg(n);
+      b.title = AVATARS.label(n);
+      b.setAttribute("aria-label", "Avatar: " + AVATARS.label(n));
+      b.addEventListener("click", () => {
+        if (!pickedAvatars.delete(n)) pickedAvatars.add(n);
+        updateAvatars();
+      });
+      avatarButtons.push(b);
+      $("avatarPicker").appendChild(b);
+    }
+    function updateAvatars() {
+      avatarButtons.forEach((b, i) => {
+        const picked = pickedAvatars.has(i + 1);
+        b.setAttribute("aria-pressed", String(picked));
+        b.disabled = !picked && pickedAvatars.size >= MAX_AVATARS;
+      });
+    }
+    updateAvatars();
 
     function idOf(layer) { return String(layer.feature.properties[ID_PROP]); }
 
@@ -345,6 +382,7 @@
             email: $("email").value.trim(),
             comment: $("comment").value.trim(),
             color: currentColor(),
+            avatars: [...pickedAvatars],
             website: $("website").value // honeypot
           })
         });
@@ -352,6 +390,7 @@
         form.reset();
         clearAll(); updateCount();
         setColor(randomPreset());
+        pickedAvatars.clear(); updateAvatars();
         galleryDirty = true;
       } catch (err) {
         showMsg("Salvataggio non riuscito: " + err.message, false);
@@ -475,7 +514,7 @@
         if (list.length) {
           html += "<strong>In " + list.length + " nazion" + (list.length === 1 ? "e" : "i") + ":</strong><ul>";
           list.slice(0, 15).forEach((s) => {
-            html += '<li><span class="swatch" style="background:' + nationColor(s) + '"></span>' + esc(s.name) + "</li>";
+            html += "<li>" + avatarsHtml(s, nationColor(s)) + "<span>" + esc(s.name) + "</span></li>";
           });
           if (list.length > 15) html += "<li>… e altre " + (list.length - 15) + "</li>";
           html += "</ul>";
@@ -523,7 +562,7 @@
         html = "<strong>Nazioni</strong>";
         selezioni.forEach((s) => {
           html += '<button type="button" class="legend-nation" data-id="' + esc(s.id) + '" aria-pressed="' + isVisible(s) +
-            '" title="Mostra o nascondi sulla mappa"><i style="background:' + nationColor(s) + '"></i>' + esc(s.name) + "</button>";
+            '" title="Mostra o nascondi sulla mappa">' + avatarsHtml(s, nationColor(s)) + "<span>" + esc(s.name) + "</span></button>";
         });
         if (!selezioni.length) html += "<em>nessuna</em>";
       } else {
